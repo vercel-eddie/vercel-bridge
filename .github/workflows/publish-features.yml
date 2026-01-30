@@ -1,0 +1,57 @@
+name: Publish Dev Container Features
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'features/**'
+      - 'devconfeat/**'
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+
+      - name: Configure Git for private modules
+        run: |
+          echo "machine github.com login x-access-token password ${{ secrets.GH_PAT }}" > ~/.netrc
+          chmod 600 ~/.netrc
+
+      - name: Build devconfeat binaries
+        env:
+          GOPRIVATE: github.com/vercel/*
+          GONOPROXY: github.com/vercel/*
+          GONOSUMDB: github.com/vercel/*
+        run: |
+          cd devconfeat
+          GOOS=linux GOARCH=amd64 go build -o ../features/devconfeat/bin/devconfeat-linux-amd64 .
+          GOOS=linux GOARCH=arm64 go build -o ../features/devconfeat/bin/devconfeat-linux-arm64 .
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish Features
+        uses: devcontainers/action@v1
+        with:
+          publish-features: 'true'
+          base-path-to-features: './features'
+          generate-docs: 'true'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

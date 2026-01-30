@@ -1,0 +1,24 @@
+# Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Go
+*.test
+*.out
+go.work
+go.work.sum
+
+# Feature binaries (built by CI)
+features/devconfeat/bin/
+
+# Editor/IDE
+.idea/
+.vscode/
+
+# Env files
+.env
+*.local
+*.log
